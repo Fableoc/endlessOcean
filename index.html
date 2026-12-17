@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无尽海域 · Endless Ocean</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#071522;color:#e7f1f4;font-family:ui-monospace,Consolas,monospace}
+main{max-width:1100px;margin:auto}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:0;color:#f4dba9;font-size:clamp(24px,4vw,38px);letter-spacing:3px;text-shadow:3px 3px #62472d}
+.sub,.muted{color:#94afbd;font-size:11px;margin-top:7px}
+.tag{border:1px solid #416578;color:#a5d9c9;border-radius:20px;padding:7px 11px;font-size:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:10px}
+.stat{background:#102b3b;border:1px solid #294b5d;border-radius:8px;padding:10px 13px}
+.stat small{display:block;color:#91aebc;font-size:10px;margin-bottom:5px}
+.stat strong{font-size:19px;color:#f3d18b}
+.frame{position:relative;overflow:hidden;border:1px solid #456779;border-radius:10px;background:#092638;box-shadow:0 16px 48px #0008}
+#view{display:block;width:100%;height:auto;aspect-ratio:16/10;image-rendering:pixelated;outline:none}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:#03111bc9;z-index:6}
+.dialog{width:min(370px,100%);background:#102b3b;border:2px solid #b08a52;border-radius:11px;padding:20px;text-align:center;box-shadow:0 12px 35px #000a}
+.emoji{font-size:40px}
+.dialog h2{font-size:19px;color:#f4d38d;margin:8px 0}
+.dialog p{font-size:12px;line-height:1.9;color:#c4d5dc;margin:0}
+.actions{display:flex;justify-content:center;gap:9px;margin-top:15px}
+button{border:1px solid #55798a;background:#193b4d;color:#edf6f8;border-radius:7px;padding:10px 14px;font:inherit;font-size:12px;cursor:pointer}
+button:hover{background:#28566b}
+button:disabled{opacity:.42;cursor:not-allowed}
+.primary{background:#a87536;border-color:#d3a35d!important;color:#fff}
+.primary:hover{background:#c18a46}
+.under{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0}
+.help{font-size:11px;line-height:1.9;color:#9bb5c1}
+.pad{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,30px);gap:3px}
+.pad button{padding:0;touch-action:none}
+.logbox{background:#0b2030;border:1px solid #29495a;border-radius:8px;padding:9px 12px}
+.logtitle{font-size:10px;color:#8eabb9;margin-bottom:6px}
+.log{height:55px;overflow:auto;font-size:11px;line-height:1.8;color:#c0d1d9}
+.footer{color:#718d9c;font-size:10px;line-height:1.8;margin-top:10px}
+/* 小地图 */
+.mmwrap{position:absolute;left:10px;top:10px;padding:4px;border:1px solid #6ba5b8;border-radius:7px;background:#04121af0;box-shadow:0 6px 18px #000a;z-index:4}
+#minimap{display:block;width:176px;height:132px;border-radius:4px;background:#08161f}
+.mmlabel{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#90b7c5;margin-top:4px;letter-spacing:1px}
+.mmlabel b{color:#f0d28c;font-weight:400}
+/* 提示条 & 受击闪光 */
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#0a202ce6;border:1px solid #b08a52;color:#f4d38d;font-size:11px;padding:6px 13px;border-radius:20px;display:none;white-space:nowrap;z-index:5}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 42%,#c0392bb0);opacity:0;pointer-events:none;transition:opacity .16s;z-index:3}
+.flash.on{opacity:1}
+/* 码头面板 */
+.dockpanel{width:min(470px,100%);background:#0f2a3a;border:2px solid #b08a52;border-radius:12px;padding:16px;box-shadow:0 14px 40px #000a}
+.dockhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.dockhead h2{margin:0;font-size:17px;color:#f4d38d}
+.dockhead p{margin:5px 0 0;font-size:10px;color:#93b0be;line-height:1.7}
+.dockgold{border:1px solid #7d6337;background:#1a2a24;color:#f0cf8c;border-radius:7px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.uplist{display:flex;flex-direction:column;gap:7px;margin:12px 0;max-height:44vh;overflow:auto;padding-right:2px}
+.up{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;background:#123345;border:1px solid #2a5062;border-radius:8px;padding:8px 10px}
+.up .ico{font-size:17px;line-height:1}
+.up h3{margin:0;font-size:12px;color:#f0d8a6;display:flex;gap:7px;align-items:baseline}
+.up h3 em{font-style:normal;font-size:9px;color:#8aa8b6}
+.up p{margin:3px 0 0;font-size:10px;color:#96b3c0;line-height:1.6}
+.pips{display:flex;gap:3px;margin-top:5px}
+.pip{width:13px;height:4px;border-radius:2px;background:#244757}
+.pip.on{background:#d8ac5b}
+.buy button{min-width:78px;padding:8px 9px;font-size:11px}
+@media(max-width:650px){
+ body{padding:10px}.stats{grid-template-columns:repeat(2,1fr)}.stat strong{font-size:16px}
+ #minimap{width:118px;height:88px}.mmwrap{left:7px;top:7px}
+ .hint{font-size:10px;bottom:8px}
+}
+</style>
+</head>
+<body><main>
+<header class="head"><div><h1>无尽海域</h1><div class="sub">ENDLESS OCEAN · PIXEL VOXEL VOYAGE</div></div><div class="tag">● 低多边形体素 3D · 无限海域</div></header>
+<section class="stats">
+<div class="stat"><small>金币 GOLD</small><strong id="gold">0</strong></div>
+<div class="stat"><small>航行距离</small><strong id="distance">0 m</strong></div>
+<div class="stat"><small>探索岛屿</small><strong id="islands">0</strong></div>
+<div class="stat"><small>航海状态</small><strong id="status" style="font-size:14px;color:#91d6c5">航行中</strong></div>
+</section>
+<section class="frame">
+<canvas id="view" width="480" height="300" aria-label="像素风三维海洋游戏场景"></canvas>
+<div class="mmwrap">
+ <canvas id="minimap" width="176" height="132"></canvas>
+ <div class="mmlabel"><span>航海图</span><b id="mmInfo">已探明 0 格</b></div>
+</div>
+<div class="hint" id="hint">⚓ 靠近码头 · 按 E 升级船只</div>
+<div class="flash" id="flash"></div>
+
+<div class="overlay" id="islandModal"><div class="dialog"><div class="emoji">🏝️</div><h2>发现未知岛屿</h2><p>船只已靠近岛屿岸边。是否登岛探索？岛上可能藏有宝藏，也可能潜伏着危险。</p><div class="actions"><button class="primary" id="land">登岛探索</button><button id="leave">继续航行</button></div></div></div>
+
+<div class="overlay" id="eventModal"><div class="dialog"><div class="emoji" id="eventIcon">💰</div><h2 id="eventTitle">发现神秘宝藏</h2><p id="eventDesc"></p><div class="actions"><button class="primary" id="continue">继续航行</button></div></div></div>
+
+<div class="overlay" id="dockModal"><div class="dockpanel">
+  <div class="dockhead">
+    <div><h2>⚓ 海角码头</h2><p>修船、换帆、加固船体。金币花在这里，远航才有底气。</p></div>
+    <div class="dockgold">💰 <b id="dockGold">0</b></div>
+  </div>
+  <div class="uplist" id="upgradeList"></div>
+  <div class="actions"><button class="primary" id="dockClose">离港出航</button></div>
+</div></div>
+</section>
+
+<section class="under"><div class="help">WASD / 方向键：驾驶小船（↑ 即向屏幕正上方前进）　·　E：登岛 / 靠岸补给<br>海面漂着宝箱，撞上去即可捞起金币；把金币带回出生点码头升级船只，小心四处游荡的海盗船。</div>
+<div class="pad"><span></span><button data-key="w">▲</button><span></span><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><button id="restart">↻ 重新开始</button></section>
+<section class="logbox"><div class="logtitle">航 海 日 志</div><div class="log" id="log">[系统] 船长，欢迎来到无尽海域。你的船就停在码头旁边，向北驶入大海吧。</div></section>
+<div class="footer">固定世界坐标的海面网格、椭圆碰撞体、迷雾小地图、码头升级与海盗船均为实时计算；首次打开需要联网加载 Three.js 图形库。</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('view'), logEl=$('log');
+function log(msg){logEl.innerHTML='› '+msg+'<br>'+logEl.innerHTML}
+if(!window.THREE){logEl.textContent='无法加载 3D 图形库。请检查网络连接后刷新页面。';$('status').textContent='加载失败';return}
+const THREE=window.THREE;
+
+/* ==================== 渲染器 / 场景 ==================== */
+let renderer,scene,camera;
+try{
+  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false});
+  renderer.setPixelRatio(1);
+  renderer.setSize(480,300,false);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.BasicShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x12394a);
+  scene.fog=new THREE.Fog(0x12394a,105,240);
+  camera=new THREE.PerspectiveCamera(42,480/300,.1,600);
+}catch(err){logEl.textContent='3D 初始化失败：'+err.message;$('status').textContent='加载失败';return}
+
+scene.add(new THREE.HemisphereLight(0x9fc6c9,0x243d35,.8));
+const sun=new THREE.DirectionalLight(0xf4d6a0,.92);
+sun.position.set(-35,65,30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;
+sun.shadow.camera.near=1;sun.shadow.camera.far=190;
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun);scene.add(sun.target);
+
+/* 海面：始终保持一块跟随玩家的水体，但顶点按世界坐标起伏，看不出位移 */
+const OCEAN_SIZE=620, GRID_CELL=15;
+const oceanGeo=new THREE.PlaneGeometry(OCEAN_SIZE,OCEAN_SIZE,48,48);oceanGeo.rotateX(-Math.PI/2);
+const oceanMat=new THREE.MeshLambertMaterial({color:0x174b60,flatShading:true});
+const sea=new THREE.Mesh(oceanGeo,oceanMat);sea.position.y=-.55;sea.receiveShadow=true;scene.add(sea);
+
+/* 海面网格：直接画进海水贴图，按世界坐标对齐 —— 只随世界滚动，绝不跟着船飘 */
+function makeGridTexture(){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle='#ffffff';g.fillRect(0,0,128,128);
+  g.strokeStyle='#d3e3e6';g.lineWidth=1.6;
+  g.beginPath();g.moveTo(.8,0);g.lineTo(.8,128);g.moveTo(0,.8);g.lineTo(128,.8);g.stroke();
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(OCEAN_SIZE/GRID_CELL,OCEAN_SIZE/GRID_CELL);
+  t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+  t.minFilter=THREE.LinearMipmapLinearFilter;
+  return t;
+}
+const gridTex=makeGridTexture();
+oceanMat.map=gridTex;oceanMat.needsUpdate=true;
+
+/* ==================== 基础几何工具 ==================== */
+const mat=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
+const mats={hull:mat(0x674333),deck:mat(0xb17b4d),trim:mat(0xd6ad72),mast:mat(0x49382e),sand:mat(0xe7c45f),grass:mat(0x55734c),grass2:mat(0x718454),trunk:mat(0x684832),leaf:mat(0x315b45),leaf2:mat(0x52734d),rock:mat(0x65736d),cabin:mat(0x8b6747)};
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+
+let seed=Math.floor(Math.random()*999999);
+function rand(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
+function hash(x,z){return rand(x*73856093+z*19349663+seed)}
+
+/* ==================== 小船 ==================== */
+function makeBoat(){
+  const g=new THREE.Group();scene.add(g);
+  const hullShape=new THREE.Shape();
+  hullShape.moveTo(-1.05,-1.65);hullShape.lineTo(-.82,-2.15);hullShape.lineTo(0,-2.55);
+  hullShape.lineTo(.82,-2.15);hullShape.lineTo(1.05,-1.65);hullShape.lineTo(.92,1.55);
+  hullShape.lineTo(.55,2.05);hullShape.lineTo(0,2.22);hullShape.lineTo(-.55,2.05);
+  hullShape.lineTo(-.92,1.55);hullShape.closePath();
+  const hullGeo=new THREE.ExtrudeGeometry(hullShape,{depth:.62,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.08,bevelThickness:.08});
+  hullGeo.rotateX(Math.PI/2);
+  const hull=new THREE.Mesh(hullGeo,mats.hull);hull.position.y=.08;hull.castShadow=true;g.add(hull);
+  box(g,1.55,.16,2.6,mats.deck,0,.53,-.05);
+  box(g,1.25,.48,.95,mats.cabin,0,.78,.65);
+  box(g,.82,.12,.62,mats.trim,0,1.08,.65);
+  box(g,.12,3.15,.12,mats.mast,0,2.18,-.2);
+  const sailMat=new THREE.MeshLambertMaterial({color:0xe9e1ca,side:THREE.DoubleSide,flatShading:true});
+  const sailShape=new THREE.Shape();
+  sailShape.moveTo(.08,.82);sailShape.lineTo(1.12,.35);sailShape.lineTo(.08,-.78);sailShape.closePath();
+  const sail=new THREE.Mesh(new THREE.ShapeGeometry(sailShape),sailMat);
+  sail.position.set(.02,2.35,.03);sail.castShadow=true;g.add(sail);
+  const frontShape=new THREE.Shape();
+  frontShape.moveTo(.1,.72);frontShape.lineTo(.82,.22);frontShape.lineTo(.1,-.42);frontShape.closePath();
+  const frontSail=new THREE.Mesh(new THREE.ShapeGeometry(frontShape),new THREE.MeshLambertMaterial({color:0xd6c7a4,side:THREE.DoubleSide,flatShading:true}));
+  frontSail.position.set(.02,2.05,1.0);frontSail.castShadow=true;g.add(frontSail);
+  box(g,.12,3.45,.12,mats.mast,0,2.2,-.18);
+  box(g,.62,.09,.06,mat(0xa94d3d),.34,3.82,-.18);
+  for(const side of [-1,1]){box(g,.09,.16,2.7,mats.trim,side*.88,.56,-.05);box(g,.12,.12,.65,mats.hull,side*.38,.55,1.72)}
+  box(g,.16,.5,.2,mats.hull,0,-.02,2.2);
+  return g;
+}
+const boat=makeBoat();
+
+/* ==================== 出生点码头 ==================== */
+const DOCK={x:-12.5,z:5.5,r:18};
+const PIER_RECTS=[{x0:-15.1,x1:-9.9,z0:6.2,z1:15.9},{x0:-17.6,x1:-7.9,z0:3.2,z1:6.8}];
+function textSign(text){
+  const c=document.createElement('canvas');c.width=160;c.height=80;
+  const g=c.getContext('2d');
+  g.fillStyle='#2b1b11';g.fillRect(0,0,160,80);
+  g.strokeStyle='#c8a468';g.lineWidth=6;g.strokeRect(4,4,152,72);
+  g.fillStyle='#f0d8a6';g.font='bold 44px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(text,80,42);
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;
+  return new THREE.MeshBasicMaterial({map:t});
+}
+function makeDock(){
+  const g=new THREE.Group();scene.add(g);
+  const wood=mat(0x9a7448),wood2=mat(0x7d5b39),dark=mat(0x4f3a28);
+  // 主栈桥木板（沿 z 轴伸向海面）
+  for(let i=0;i<9;i++){
+    const z=15.6-i*1.06;
+    box(g,5,.24,1,wood,-12.5,.62,z);
+    box(g,4.6,.08,.9,wood2,-12.5,.76,z);
+  }
+  // 端头平台
+  for(let i=0;i<4;i++){
+    const z=6.5-i*.92;
+    box(g,9.7,.24,.9,wood,-12.75,.62,z);
+  }
+  // 桩柱
+  for(const x of [-15,-10.2]) for(const z of [7,10.5,14]) box(g,.42,2.6,.42,dark,x,.2,z);
+  for(const x of [-17.3,-8.2]) for(const z of [3.6,6.4]) box(g,.42,2.6,.42,dark,x,.2,z);
+  // 栏杆
+  for(const x of [-15,-8.2]){box(g,.16,.5,3.4,dark,x,1.0,5.0);box(g,.16,.16,3.4,dark,x,1.22,5.0)}
+  // 小屋与棚顶
+  box(g,3.4,1.5,2.4,wood2,-15.2,1.55,5.0);
+  box(g,3.9,.2,2.9,mat(0x4a6a5c),-15.2,2.42,5.0);
+  box(g,1.2,1.0,1.2,mat(0x3f2f22),-15.2,2.95,5.0);
+  // 木箱、酒桶
+  box(g,.8,.8,.8,wood2,-9.6,.95,4.6);box(g,.62,.62,.62,wood,-10.4,.86,5.6);
+  const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.95,8),mat(0x8a6535));
+  barrel.position.set(-17,1.1,5.9);barrel.castShadow=true;g.add(barrel);
+  // 灯柱
+  box(g,.18,3.2,.18,dark,-9.2,2.0,7.4);
+  box(g,.7,.5,.7,mat(0xffd88a),-9.2,3.7,7.4);
+  const lamp=new THREE.PointLight(0xffc97a,.7,20);lamp.position.set(-9.2,3.7,7.4);g.add(lamp);
+  // 旗杆 + 旗帜
+  box(g,.14,4.2,.14,dark,-8.2,2.6,3.6);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.95),new THREE.MeshLambertMaterial({color:0xc4553e,side:THREE.DoubleSide,flatShading:true}));
+  flag.position.set(-7.2,4.2,3.6);flag.rotation.y=Math.PI/2;flag.castShadow=true;g.add(flag);
+  // 招牌
+  box(g,.16,2.2,.16,dark,-11.2,1.9,7.2);box(g,.16,2.2,.16,dark,-13.8,1.9,7.2);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.5),textSign('码 头'));
+  sign.position.set(-12.5,3.1,7.25);sign.rotation.y=Math.PI;g.add(sign);
+  return g;
+}
+const dockGroup=makeDock();
+
+/* ==================== 出生海岸 ==================== */
+const coast=new THREE.Group();scene.add(coast);
+const shore=new THREE.Mesh(new THREE.BoxGeometry(1200,1.4,19),mat(0xd8b055));shore.position.set(0,-.25,25.5);shore.receiveShadow=true;coast.add(shore);
+const inland=new THREE.Mesh(new THREE.BoxGeometry(1200,2.4,30),mat(0x4b6a45));inland.position.set(0,.15,48);inland.receiveShadow=true;coast.add(inland);
+const foamEdge=new THREE.Mesh(new THREE.BoxGeometry(1200,.08,1.4),new THREE.MeshBasicMaterial({color:0xdff0ea,transparent:true,opacity:.55}));foamEdge.position.set(0,.2,16.4);coast.add(foamEdge);
+for(let n=0;n<38;n++){const x=-560+n*30+(hash(n,99)-.5)*12;const bush=new THREE.Mesh(new THREE.DodecahedronGeometry(2.2+hash(n,100)*2.4,0),mat(0x385943));bush.position.set(x,1.4,38+hash(n,101)*12);bush.scale.y=.7;bush.castShadow=true;coast.add(bush)}
+
+/* ==================== 岛屿 ==================== */
+const islands=new Map(), emptyCells=new Set(), touched=new Set();
+function makePalm(parent,x,z,scale){
+  const p=new THREE.Group();p.position.set(x,0,z);p.scale.setScalar(scale);parent.add(p);
+  box(p,.22,2.1,.22,mats.trunk,0,1,0);
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const fr=box(p,.34,.14,1.35,i%2?mats.leaf:mats.leaf2,Math.sin(a)*.55,2.12+Math.cos(a)*.18,Math.cos(a)*.55);fr.rotation.y=a;fr.rotation.x=-.2}
+  box(p,.65,.18,.65,mats.leaf,0,2.05,0);
+}
+function createIsland(gx,gz){
+  const key=gx+':'+gz;
+  if(islands.has(key))return islands.get(key);
+  if(emptyCells.has(key))return null;
+  const h=hash(gx,gz);
+  if(h<.59){emptyCells.add(key);return null}
+  const radius=3.6+hash(gx+17,gz+31)*7.2;
+  const px=gx*30+(hash(gx+91,gz+7)-.5)*9, pz=gz*30+(hash(gx+13,gz+71)-.5)*9;
+  if(Math.hypot(px,pz)<44){emptyCells.add(key);return null} // 出生点与码头留出空水域
+  const group=new THREE.Group();group.position.set(px,0,pz);scene.add(group);
+  const sides=7+Math.floor(hash(gx+33,gz+44)*7);
+  const islandScaleZ=.68+hash(gx+8,gz+5)*.55;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(radius*.68,radius,1.05,sides,1),mats.sand);
+  base.position.y=-.02;base.scale.z=islandScaleZ;base.rotation.y=hash(gx+2,gz+3)*Math.PI;base.castShadow=true;base.receiveShadow=true;group.add(base);
+  const beach=new THREE.Mesh(new THREE.CylinderGeometry(radius*.73,radius*.86,.24,sides,1),mats.sand);
+  beach.position.y=.54;beach.scale.z=islandScaleZ;beach.rotation.y=base.rotation.y;beach.castShadow=true;beach.receiveShadow=true;group.add(beach);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(radius*(.48+hash(gx+4,gz+5)*.18),radius*.72,.58,Math.max(6,sides-1),1),hash(gx+9,gz+9)>.5?mats.grass:mats.grass2);
+  top.position.y=.72;top.scale.z=islandScaleZ;top.rotation.y=base.rotation.y+.17;top.castShadow=true;top.receiveShadow=true;group.add(top);
+  const patchCount=2+Math.floor(hash(gx+4,gz+8)*7);
+  for(let i=0;i<patchCount;i++){const a=i*2.4+hash(gx+i,gz-i)*2,r=radius*.38;box(group,1.5+hash(gx+i+5,gz)*1.4,.18,1.3,mats.grass2,Math.cos(a)*r,1.04,Math.sin(a)*r)}
+  const palmCount=1+Math.floor(hash(gx+77,gz+3)*4);
+  for(let p=0;p<palmCount;p++){const a=p*2.399+hash(gx+p+20,gz+p)*2.4;const rr=radius*(.12+hash(gx+p+4,gz+2)*.34);makePalm(group,Math.cos(a)*rr,Math.sin(a)*rr,.62+hash(gx+p+6,gz+6)*.62)}
+  for(let i=0;i<2+Math.floor(hash(gx+12,gz+2)*5);i++){const a=i*2.1+hash(gx+i,gz+12);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+hash(gx+i,gz+12)*.9,0),mats.rock);rock.position.set(Math.cos(a)*radius*.52,1.05,Math.sin(a)*radius*.42);rock.rotation.set(hash(gx+i+3,gz)*.5,hash(gx,gz+i)*2,hash(gx+i,gz+i)*.4);rock.castShadow=true;group.add(rock)}
+  const item={key,gx,gz,x:px,z:pz,ax:radius*.94,az:radius*islandScaleZ*.94,r:radius,yaw:base.rotation.y,group,explored:false};
+  islands.set(key,item);return item;
+}
+function updateIslands(){
+  const cx=Math.round(player.x/30),cz=Math.round(player.z/30);
+  for(let z=cz-8;z<=cz+8;z++)for(let x=cx-8;x<=cx+8;x++)createIsland(x,z);
+  for(const [k,i] of islands){if(Math.abs(i.x-player.x)>292||Math.abs(i.z-player.z)>292){scene.remove(i.group);islands.delete(k)}}
+}
+/* 归一化距离：1 = 岸边，>1 = 在外海 */
+function normDist(is,x,z){
+  const dx=x-is.x, dz=z-is.z;
+  const ca=Math.cos(is.yaw), sa=Math.sin(is.yaw);
+  const lx=dx*ca-dz*sa, lz=dx*sa+dz*ca;
+  return Math.hypot(lx/is.ax,lz/is.az);
+}
+function islandBlocked(x,z){for(const is of islands.values()){if(Math.abs(is.x-x)>is.ax+4||Math.abs(is.z-z)>is.az+4)continue;if(normDist(is,x,z)<1.18)return true}return false}
+
+/* ==================== 游戏状态 ==================== */
+const BASE_SPEED=10.5, SHORE_Z=12.6;
+const player={x:-4,z:-2};
+let vel={x:0,z:0}, heading=0, desired=0, bank=0, turnD=0;
+let gold=0, distance=0, exploredCount=0, paused=false, near=null, keys={}, last=0;
+
+/* ==================== 升级项 ==================== */
+const UP={
+  sail:{name:'加厚船帆',icon:'⛵',desc:'最大航速 +13%（每级）',max:5,base:26,growth:1.7,lvl:0},
+  rudder:{name:'灵巧舵轮',icon:'🛞',desc:'加速更快、转向更灵活',max:4,base:30,growth:1.75,lvl:0},
+  hull:{name:'加固船体',icon:'🛡️',desc:'海盗抢走的金币 -25%（每级）',max:4,base:42,growth:1.75,lvl:0},
+  scope:{name:'远望望远镜',icon:'🔭',desc:'小地图探索半径 +1 格',max:4,base:28,growth:1.75,lvl:0},
+  luck:{name:'幸运罗盘',icon:'🧭',desc:'所有金币收益 +25%（每级）',max:4,base:34,growth:1.75,lvl:0}
+};
+const upCost=u=>Math.round(u.base*Math.pow(u.growth,u.lvl));
+const pirateResist=()=>Math.min(1,UP.hull.lvl*.25);
+const luckMul=()=>1+.25*UP.luck.lvl;
+
+/* ==================== 碰撞 ==================== */
+const BOAT_R=1.0, BOAT_SAMPLES=[-1.5,0,1.5];
+function rectPush(r,x,z,rad){
+  const x0=r.x0-rad,x1=r.x1+rad,z0=r.z0-rad,z1=r.z1+rad;
+  if(x<=x0||x>=x1||z<=z0||z>=z1)return null;
+  const dl=x-x0, dr=x1-x, db=z-z0, dt=z1-z;
+  const m=Math.min(dl,dr,db,dt);
+  if(m===dl)return [-dl,0];
+  if(m===dr)return [dr,0];
+  if(m===db)return [0,-db];
+  return [0,dt];
+}
+/* 船体用 3 个圆形采样点，岛礁用带旋转的椭圆，推出量沿法线 —— 贴着岸边滑行而不是卡死 */
+function resolveBoat(){
+  let px=0,pz=0;
+  const sh=Math.sin(heading), ch=Math.cos(heading);
+  for(const is of islands.values()){
+    if(Math.abs(is.x-player.x)>is.ax+7||Math.abs(is.z-player.z)>is.az+7)continue;
+    const ca=Math.cos(is.yaw), sa=Math.sin(is.yaw);
+    const ex=is.ax+BOAT_R, ez=is.az+BOAT_R;
+    for(let s=0;s<3;s++){
+      const off=BOAT_SAMPLES[s];
+      const dx=player.x+sh*off-is.x, dz=player.z+ch*off-is.z;
+      const lx=dx*ca-dz*sa, lz=dx*sa+dz*ca;
+      const q=(lx*lx)/(ex*ex)+(lz*lz)/(ez*ez);
+      if(q<1){
+        const m=1/Math.sqrt(Math.max(q,.05));
+        const ox=lx*(m-1), oz=lz*(m-1);
+        const wx=ox*ca+oz*sa, wz=-ox*sa+oz*ca;
+        player.x+=wx;player.z+=wz;px+=wx;pz+=wz;
+      }
+    }
+  }
+  for(const r of PIER_RECTS){
+    for(let s=0;s<3;s++){
+      const off=BOAT_SAMPLES[s];
+      const p=rectPush(r,player.x+sh*off,player.z+ch*off,BOAT_R);
+      if(p){player.x+=p[0];player.z+=p[1];px+=p[0];pz+=p[1]}
+    }
+  }
+  return [px,pz];
+}
+
+/* ==================== 操控 ==================== */
+function move(dt){
+  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+  let iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+  let tx=0,tz=0;
+  if(ix||iz){const l=Math.hypot(ix,iz);tx=ix/l;tz=iz/l}
+  const speed=BASE_SPEED*(1+.13*UP.sail.lvl);
+  const accel=(tx||tz?8.5:3.6)*(1+.28*UP.rudder.lvl);
+  const k=1-Math.exp(-accel*dt);
+  vel.x+=(tx*speed-vel.x)*k;
+  vel.z+=(tz*speed-vel.z)*k;
+  player.x+=vel.x*dt;
+  player.z+=vel.z*dt;
+  if(player.z>SHORE_Z){player.z=SHORE_Z;if(vel.z>0)vel.z=0}
+  const push=resolveBoat();
+  const pl=Math.hypot(push[0],push[1]);
+  if(pl>1e-4){
+    const nx=push[0]/pl, nz=push[1]/pl, vn=vel.x*nx+vel.z*nz;
+    if(vn<0){vel.x-=vn*nx;vel.z-=vn*nz}
+  }
+  const sp=Math.hypot(vel.x,vel.z);
+  if(sp>.5)desired=Math.atan2(vel.x,vel.z);
+  let d=((desired-heading+Math.PI*3)%(Math.PI*2))-Math.PI;
+  turnD=d;
+  heading+=d*(1-Math.exp(-(5.5+.9*UP.rudder.lvl)*dt));
+  const bc=Math.max(-.5,Math.min(.5,d));
+  bank+=(-bc*.8-bank)*(1-Math.exp(-6*dt));
+  distance+=sp*dt;
+  return sp;
+}
+
+/* ==================== 漂流宝箱 ==================== */
+const TREASURE_CELL=45;
+const treasures=new Map(), takenTreasures=new Set();
+function makeTreasure(x,z){
+  const g=new THREE.Group();g.position.set(x,-.2,z);g.scale.setScalar(1.35);
+  const wood=mat(0x8a5f38), goldMat=mat(0xf0c860), band=mat(0xd9b45f);
+  box(g,.95,.5,.72,wood,0,.16,0);
+  box(g,.99,.09,.76,band,0,.42,0);
+  box(g,.14,.44,.14,band,.4,.3,.3);box(g,.14,.44,.14,band,-.4,.3,.3);
+  for(let i=0;i<5;i++){
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.05,8),goldMat);
+    c.position.set(-.26+i*.13,.52+(i%2)*.04,-.06+(i%3)*.08);g.add(c);
+  }
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.05,4,14),new THREE.MeshBasicMaterial({color:0xffd77a,transparent:true,opacity:.35}));
+  ring.rotation.x=Math.PI/2;ring.position.y=-.06;g.add(ring);
+  // 悬浮光标，远远就能看见
+  const beacon=new THREE.Mesh(new THREE.OctahedronGeometry(.3,0),new THREE.MeshBasicMaterial({color:0xffd977}));
+  beacon.position.y=1.35;beacon.userData.beacon=true;g.add(beacon);
+  scene.add(g);return g;
+}
+function updateTreasures(dt,t){
+  const cx=Math.floor(player.x/TREASURE_CELL), cz=Math.floor(player.z/TREASURE_CELL);
+  for(let z=cz-3;z<=cz+3;z++)for(let x=cx-3;x<=cx+3;x++){
+    const key=x+':'+z;
+    if(treasures.has(key)||takenTreasures.has(key))continue;
+    if(hash(x*13+7,z*29+3)>.26)continue;
+    const wx=x*TREASURE_CELL+(hash(x+31,z+17)-.5)*28;
+    const wz=z*TREASURE_CELL+(hash(x+53,z+61)-.5)*28;
+    if(Math.hypot(wx,wz)<32)continue;
+    if(islandBlocked(wx,wz))continue;
+    treasures.set(key,{key,x:wx,z:wz,value:6+Math.floor(hash(x+5,z+9)*9),mesh:makeTreasure(wx,wz)});
+  }
+  for(const [k,tr] of treasures){
+    if(Math.abs(tr.x-player.x)>200||Math.abs(tr.z-player.z)>200){scene.remove(tr.mesh);treasures.delete(k);continue}
+    tr.mesh.rotation.y+=dt*.8;
+    tr.mesh.children.forEach(ch=>{if(ch.userData.beacon){ch.rotation.y-=dt*2;ch.rotation.z+=dt*1.2;ch.position.y=1.35+Math.sin(t*.003+tr.x)*.14}});
+    tr.mesh.position.y=-.24+Math.sin(t*.002+tr.x*.07)*.08;
+    if(paused)continue;
+    if(Math.hypot(tr.x-player.x,tr.z-player.z)<3.1){
+      const gain=Math.round(tr.value*luckMul());
+      gold+=gain;
+      scene.remove(tr.mesh);treasures.delete(k);takenTreasures.add(k);
+      log('从海面捞起一只漂流宝箱，获得 '+gain+' 枚金币。');
+      hud();
+    }
+  }
+}
+
+/* ==================== 海盗船 ==================== */
+const pirates=[];
+function makePirateShip(){
+  const g=new THREE.Group();
+  const dark=mat(0x33251f), dark2=mat(0x1f1713), sailM=new THREE.MeshLambertMaterial({color:0x2a2a30,side:THREE.DoubleSide,flatShading:true});
+  box(g,1.8,.8,4.4,dark,0,.3,0);
+  box(g,1.5,.28,3.2,mat(0x4b3729),0,.75,0);
+  box(g,1.0,.5,1.2,dark2,0,1.1,-.9);
+  box(g,.14,3.3,.14,dark2,0,1.85,-.2);
+  const sail=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.5),sailM);
+  sail.position.set(0,2.45,-.2);sail.castShadow=true;g.add(sail);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(.8,.46),new THREE.MeshLambertMaterial({color:0xb03a2e,side:THREE.DoubleSide}));
+  flag.position.set(.44,3.62,-.2);g.add(flag);
+  const bow=new THREE.Mesh(new THREE.ConeGeometry(.85,1.5,4),dark);
+  bow.rotation.x=-Math.PI/2;bow.position.set(0,.35,2.9);bow.rotation.z=Math.PI/4;g.add(bow);
+  return g;
+}
+for(let i=0;i<3;i++){const m=makePirateShip();m.visible=false;scene.add(m);pirates.push({mesh:m,x:0,z:0,h:0,state:'idle',cool:0,ax:0,az:0,orbit:0})}
+function spawnPirate(p){
+  for(let tries=0;tries<12;tries++){
+    const a=Math.random()*Math.PI*2, d=125+Math.random()*80;
+    const x=player.x+Math.cos(a)*d, z=player.z+Math.sin(a)*d;
+    if(z>SHORE_Z-6)continue;
+    if(islandBlocked(x,z))continue;
+    p.x=x;p.z=z;p.ax=x;p.az=z;p.state='patrol';p.cool=0;p.orbit=Math.random()*6.28;p.mesh.visible=true;return;
+  }
+}
+function steer(p,tx,tz,speed,dt){
+  const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz)||1;
+  p.x+=dx/d*speed*dt; p.z+=dz/d*speed*dt;
+  const target=Math.atan2(dx,dz);
+  p.h+=(((target-p.h+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*3.2);
+}
+function flash(){const f=$('flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),160)}
+function updatePirates(dt,t){
+  if(paused)return;
+  for(const p of pirates){
+    if(p.state==='idle'){
+      if(Math.random()<dt*.35)spawnPirate(p);
+      continue;
+    }
+    const dx=player.x-p.x, dz=player.z-p.z, d=Math.hypot(dx,dz);
+    if(d>300){p.state='idle';p.mesh.visible=false;continue}
+    if(p.state==='patrol'){
+      p.orbit+=dt*.22;
+      steer(p,p.ax+Math.cos(p.orbit)*24,p.az+Math.sin(p.orbit)*24,3.2,dt);
+      if(d<62)p.state='chase';
+    }else if(p.state==='chase'){
+      steer(p,player.x,player.z,8.9,dt);
+      if(d>90)p.state='patrol';
+      if(d<4.8){
+        const resist=pirateResist();
+        const lost=Math.min(gold,Math.max(0,Math.ceil(gold*.6*(1-resist))));
+        if(lost>0){gold-=lost;log('🏴‍☠️ 海盗船追上你，抢走了 '+lost+' 枚金币！');flash()}
+        else if(gold>0){log('🏴‍☠️ 海盗船撞了上来，但你加固的船体让他们无从下手，一枚金币也没丢。');flash()}
+        else{log('🏴‍☠️ 海盗船撞了上来，可你的船舱空空如也。');flash()}
+        vel.x*=-.35;vel.z*=-.35;
+        p.state='retreat';p.cool=9;
+        hud();
+      }
+    }else{
+      p.cool-=dt;
+      const a=Math.atan2(dz,dx);
+      steer(p,p.x+Math.cos(a)*40,p.z+Math.sin(a)*40,7.2,dt);
+      if(p.cool<=0)spawnPirate(p);
+    }
+    // 别让海盗船开进岛里
+    for(const is of islands.values()){
+      if(Math.abs(is.x-p.x)>is.ax+5||Math.abs(is.z-p.z)>is.az+5)continue;
+      if(normDist(is,p.x,p.z)<1.1){
+        const ex=p.x-is.x, ez=p.z-is.z, l=Math.hypot(ex,ez)||1;
+        p.x+=ex/l*.6;p.z+=ez/l*.6;
+      }
+    }
+    if(p.z>SHORE_Z)p.z=SHORE_Z;
+    p.mesh.position.set(p.x,.02+Math.sin(t*.0022+p.x*.05)*.12,p.z);
+    p.mesh.rotation.y=p.h;
+    p.mesh.rotation.z=Math.sin(t*.0018+p.z*.04)*.05;
+  }
+}
+
+/* ==================== 迷雾 / 小地图 ==================== */
+const FOG_CELL=18;
+const fog=new Set();
+let fogTimer=0, fogDirty=true;
+function updateFog(dt){
+  fogTimer-=dt;
+  if(fogTimer>0)return;
+  fogTimer=.12;
+  const R=3+UP.scope.lvl;
+  const ccx=Math.floor(player.x/FOG_CELL), ccz=Math.floor(player.z/FOG_CELL);
+  for(let z=ccz-R;z<=ccz+R;z++)for(let x=ccx-R;x<=ccx+R;x++){
+    const wx=(x+.5)*FOG_CELL, wz=(z+.5)*FOG_CELL;
+    if(Math.hypot(wx-player.x,wz-player.z)>R*FOG_CELL*.96)continue;
+    const k=x+','+z;
+    if(!fog.has(k)){fog.add(k);fogDirty=true}
+  }
+  if(fogDirty){$('mmInfo').textContent='已探明 '+fog.size+' 格';fogDirty=false}
+}
+const mm=$('minimap'), mmc=mm.getContext('2d'), MM_W=176, MM_H=132, MMP=6;
+const MM_S=MMP/FOG_CELL;
+function drawMinimap(){
+  mmc.fillStyle='#061219';mmc.fillRect(0,0,MM_W,MM_H);
+  const halfW=MM_W/2/MM_S, halfH=MM_H/2/MM_S;
+  const x0=Math.floor((player.x-halfW)/FOG_CELL), x1=Math.floor((player.x+halfW)/FOG_CELL);
+  const z0=Math.floor((player.z-halfH)/FOG_CELL), z1=Math.floor((player.z+halfH)/FOG_CELL);
+  const cellPx=FOG_CELL*MM_S+1;
+  for(let gz=z0;gz<=z1;gz++)for(let gx=x0;gx<=x1;gx++){
+    const ok=fog.has(gx+','+gz);
+    if(!ok)continue;
+    const sx=MM_W/2+(gx*FOG_CELL-player.x)*MM_S, sy=MM_H/2+(gz*FOG_CELL-player.z)*MM_S;
+    mmc.fillStyle='#164a5e';mmc.fillRect(sx,sy,cellPx,cellPx);
+  }
+  // 岛屿
+  for(const is of islands.values()){
+    if(!fog.has(Math.floor(is.x/FOG_CELL)+','+Math.floor(is.z/FOG_CELL)))continue;
+    const sx=MM_W/2+(is.x-player.x)*MM_S, sy=MM_H/2+(is.z-player.z)*MM_S;
+    if(sx<-24||sx>MM_W+24||sy<-24||sy>MM_H+24)continue;
+    mmc.fillStyle='#dcc06a';
+    mmc.beginPath();mmc.ellipse(sx,sy,Math.max(is.ax*MM_S,2),Math.max(is.az*MM_S,2),0,0,6.2832);mmc.fill();
+    mmc.fillStyle='#54804f';
+    mmc.beginPath();mmc.ellipse(sx,sy,Math.max(is.ax*MM_S*.58,1.2),Math.max(is.az*MM_S*.58,1.2),0,0,6.2832);mmc.fill();
+  }
+  // 码头标记（始终显示）
+  const dsx=MM_W/2+(DOCK.x-player.x)*MM_S, dsy=MM_H/2+(DOCK.z-player.z)*MM_S;
+  const csx=Math.max(8,Math.min(MM_W-8,dsx)), csy=Math.max(8,Math.min(MM_H-8,dsy));
+  const far=Math.hypot(csx-dsx,csy-dsy)>.5;
+  mmc.save();mmc.translate(csx,csy);mmc.globalAlpha=far?.8:1;
+  mmc.fillStyle='#f0c768';mmc.strokeStyle='#3a2a12';mmc.lineWidth=1;
+  mmc.beginPath();mmc.moveTo(0,-6);mmc.lineTo(6,0);mmc.lineTo(0,6);mmc.lineTo(-6,0);mmc.closePath();mmc.fill();mmc.stroke();
+  mmc.fillStyle='#2a1c0c';mmc.font='7px sans-serif';mmc.textAlign='center';mmc.textBaseline='middle';mmc.fillText('⚓',0,.5);
+  mmc.restore();
+  // 宝箱与海盗
+  for(const tr of treasures.values()){
+    if(Math.hypot(tr.x-player.x,tr.z-player.z)>80)continue;
+    mmc.fillStyle='#ffd977';
+    mmc.fillRect(MM_W/2+(tr.x-player.x)*MM_S-1.5,MM_H/2+(tr.z-player.z)*MM_S-1.5,3,3);
+  }
+  for(const p of pirates){
+    if(p.state==='idle')continue;
+    mmc.fillStyle='#e0574a';
+    mmc.beginPath();mmc.arc(MM_W/2+(p.x-player.x)*MM_S,MM_H/2+(p.z-player.z)*MM_S,2.4,0,6.2832);mmc.fill();
+  }
+  // 玩家
+  const fx=Math.sin(heading), fz=Math.cos(heading), rx=fz, rz=-fx;
+  mmc.beginPath();
+  mmc.moveTo(fx*7.5,fz*7.5);
+  mmc.lineTo(-fx*4+rx*4.6,-fz*4+rz*4.6);
+  mmc.lineTo(-fx*4-rx*4.6,-fz*4-rz*4.6);
+  mmc.closePath();
+  mmc.fillStyle='#f7fbff';mmc.fill();
+  mmc.strokeStyle='#0b2733';mmc.lineWidth=1;mmc.stroke();
+  // 边框
+  mmc.strokeStyle='#2c5a6d';mmc.lineWidth=1;mmc.strokeRect(.5,.5,MM_W-1,MM_H-1);
+}
+
+/* ==================== 码头 / 升级 UI ==================== */
+let dockArmed=false;
+function renderDock(){
+  $('dockGold').textContent=gold;
+  const list=$('upgradeList');list.innerHTML='';
+  for(const id in UP){
+    const u=UP[id], maxed=u.lvl>=u.max, cost=upCost(u), can=!maxed&&gold>=cost;
+    const row=document.createElement('div');row.className='up';
+    const pips=[];for(let i=0;i<u.max;i++)pips.push('<span class="pip'+(i<u.lvl?' on':'')+'"></span>');
+    row.innerHTML='<div class="ico">'+u.icon+'</div>'
+      +'<div><h3><span>'+u.name+'</span><em>Lv.'+u.lvl+'/'+u.max+'</em></h3>'
+      +'<p>'+u.desc+'</p><div class="pips">'+pips.join('')+'</div></div>'
+      +'<div class="buy">'+(maxed?'<button disabled>已满级</button>':'<button data-buy="'+id+'"'+(can?'':' disabled')+'>💰 '+cost+'</button>')+'</div>';
+    list.appendChild(row);
+  }
+  list.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>buyUpgrade(b.dataset.buy)));
+}
+function buyUpgrade(id){
+  const u=UP[id];if(!u||u.lvl>=u.max)return;
+  const cost=upCost(u);
+  if(gold<cost){log('金币不足，还差 '+(cost-gold)+' 枚。');return}
+  gold-=cost;u.lvl++;
+  log('⚓ 升级「'+u.name+'」至 Lv.'+u.lvl+'（-'+cost+' 金币）');
+  renderDock();hud();fogDirty=true;$('mmInfo').textContent='已探明 '+fog.size+' 格';
+}
+function openDock(){if(paused)return;paused=true;$('dockModal').style.display='flex';$('hint').style.display='none';renderDock();hud()}
+function closeDock(){$('dockModal').style.display='none';paused=false;hud()}
+function updateDock(){
+  const d=Math.hypot(player.x-DOCK.x,player.z-DOCK.z), inR=d<DOCK.r;
+  if(d>DOCK.r+8)dockArmed=true;
+  $('hint').style.display=(inR&&!paused)?'block':'none';
+  if(inR&&dockArmed&&!paused){dockArmed=false;openDock()}
+}
+
+/* ==================== 岛屿事件 ==================== */
+function findNear(){
+  near=null;let best=6.4;
+  for(const is of islands.values()){
+    if(Math.abs(is.x-player.x)>is.ax+10||Math.abs(is.z-player.z)>is.az+10)continue;
+    // 换算成“离岸边还有多少世界单位”，大岛小岛都能在贴岸时触发
+    const gap=(normDist(is,player.x,player.z)-1)*Math.min(is.ax,is.az);
+    if(gap<best){best=gap;near=is}
+  }
+  if(near&&!touched.has(near.key)&&!paused){touched.add(near.key);openIsland()}
+}
+function openIsland(){if(!near||paused)return;paused=true;$('islandModal').style.display='flex';hud()}
+function resolveEvent(){
+  if(!near||$('islandModal').style.display!=='flex')return;
+  const island=near;island.explored=true;exploredCount++;
+  const r=hash(island.gx+exploredCount*11,island.gz-17);
+  const luck=luckMul();
+  let icon,title,desc,delta=0;
+  if(r<.34){
+    delta=Math.round(12*luck);icon='💰';title='发现神秘宝藏！';
+    desc='你在岛上的古树下发现一只宝箱，获得 '+delta+' 枚金币。';
+  }else if(r<.54){
+    const resist=pirateResist();
+    if(gold<=0){icon='🏴‍☠️';title='误入海盗领地！';desc='海盗搜遍你的船舱，一无所获，只好骂骂咧咧地离开。'}
+    else if(resist>=1){
+      icon='🛡️';title='海盗落荒而逃！';desc='你加固过的船体与撞角让海盗望而生畏，他们掉头就跑，金币一枚没少。';
+    }else{
+      const lost=Math.min(gold,Math.max(1,Math.ceil(gold*.6*(1-resist))));
+      delta=-lost;icon='🏴‍☠️';title='误入海盗领地！';
+      desc='海盗突然出现并登上甲板，抢走了 '+lost+' 枚金币（船体加固减免 '+Math.round(resist*100)+'%）。';
+    }
+  }else if(r<.72){
+    delta=Math.round(7*luck);icon='🧭';title='发现古老航海图';desc='一张保存完好的航海图卖出了 '+delta+' 枚金币。';
+  }else if(r<.9){
+    delta=Math.round(5*luck);icon='🐚';title='海边的神秘贝壳';desc='你捡到几枚珍贵贝壳，获得 '+delta+' 枚金币。';
+  }else{
+    icon='🌴';title='宁静的小岛';desc='岛上没有宝藏，但你享受了一段宁静时光，还顺手修好了船帆。';
+  }
+  gold=Math.max(0,gold+delta);
+  $('eventIcon').textContent=icon;$('eventTitle').textContent=title;$('eventDesc').textContent=desc;
+  $('islandModal').style.display='none';$('eventModal').style.display='flex';
+  log(title+(delta>0?' 金币 +'+delta:delta<0?' 金币 -'+(-delta):''));
+  hud();
+}
+$('land').addEventListener('click',resolveEvent);
+$('leave').addEventListener('click',()=>{
+  if(!paused)return;
+  $('islandModal').style.display='none';
+  if(near){touched.add(near.key)}
+  near=null;paused=false;log('你决定绕过这座岛屿，继续航行。');hud();
+});
+$('continue').addEventListener('click',()=>{
+  $('eventModal').style.display='none';
+  if(near)touched.add(near.key);
+  near=null;paused=false;log('你回到船上，继续驶向未知海域。');hud();
+});
+$('dockClose').addEventListener('click',()=>{closeDock();log('码头解开缆绳，你重新驶入海面。')});
+
+/* ==================== HUD ==================== */
+function hud(){
+  $('gold').textContent=gold;
+  $('distance').textContent=Math.floor(distance)+' m';
+  $('islands').textContent=exploredCount;
+  $('status').textContent=paused?($('dockModal').style.display==='flex'?'码头补给':($('islandModal').style.display==='flex'?'岛屿事件':'登岛中')):'航行中';
+  $('status').style.color=paused?'#f0c768':'#91d6c5';
+}
+
+/* ==================== 海浪 / 海鸥 ==================== */
+const oceanPositions=oceanGeo.attributes.position, oceanBase=[];
+for(let i=0;i<oceanPositions.count;i++)oceanBase.push([oceanPositions.getX(i),oceanPositions.getY(i),oceanPositions.getZ(i)]);
+const waveMat=new THREE.MeshBasicMaterial({color:0x79aeb0,transparent:true,opacity:.18,wireframe:true});
+const waves=[];
+for(let i=0;i<18;i++){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.2+hash(i,41)*1.8,.035,3,12),waveMat);
+  ring.rotation.x=Math.PI/2;ring.position.set((hash(i,42)-.5)*95,-.38,(hash(i,43)-.5)*95);
+  ring.userData.phase=hash(i,44)*Math.PI*2;ring.userData.speed=.5+hash(i,45)*.5;scene.add(ring);waves.push(ring);
+}
+const gulls=[];
+const gullBodyMat=mat(0xe5e4d9), gullWingMat=new THREE.MeshLambertMaterial({color:0xd4d8d2,side:THREE.DoubleSide,flatShading:true}), gullDarkMat=mat(0x39434a), gullBeakMat=mat(0xd6a04b);
+function makeGull(){
+  const bird=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.28,7,5),gullBodyMat);body.scale.set(1.55,.72,.82);bird.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.18,7,5),gullBodyMat);head.position.set(.34,.1,.02);bird.add(head);
+  const beak=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,5),gullBeakMat);beak.rotation.z=-Math.PI/2;beak.position.set(.57,.08,.02);bird.add(beak);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,5),gullWingMat);tail.rotation.z=Math.PI/2;tail.position.set(-.47,.02,0);bird.add(tail);
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,5,4),gullDarkMat);eye.position.set(.43,.17,.14);bird.add(eye);
+  const wings=[];
+  for(const side of [-1,1]){
+    const pivot=new THREE.Group();pivot.position.set(-.02,.08,side*.08);bird.add(pivot);
+    const shape=new THREE.Shape();
+    shape.moveTo(0,0);shape.lineTo(-.28,.1);shape.lineTo(-.72,.23);shape.lineTo(-1.35,.16);
+    shape.lineTo(-1.05,.02);shape.lineTo(-1.28,-.1);shape.lineTo(-.83,-.08);
+    shape.lineTo(-.98,-.23);shape.lineTo(-.5,-.16);shape.lineTo(-.18,-.06);shape.closePath();
+    const wing=new THREE.Mesh(new THREE.ShapeGeometry(shape),gullWingMat);
+    wing.rotation.y=side*Math.PI/2;wing.rotation.x=side*.08;pivot.add(wing);
+    const tip=new THREE.Mesh(new THREE.BoxGeometry(.34,.045,.13),gullDarkMat);
+    tip.position.set(-1.05,.025,0);tip.rotation.z=-.12;pivot.add(tip);
+    wings.push({pivot,side});
+  }
+  bird.userData.wings=wings;return bird;
+}
+for(let i=0;i<4;i++){const b=makeGull();b.position.y=14+i*2;b.userData.phase=i*1.7;b.userData.flap=i*.8;scene.add(b);gulls.push(b)}
+
+/* ==================== 主循环 ==================== */
+let frame=0;
+function animate(t){
+  requestAnimationFrame(animate);
+  if(!last)last=t;
+  const dt=Math.min((t-last)/1000||.016,.05);last=t;frame++;
+  if(!paused){
+    move(dt);
+    updateIslands();
+    findNear();
+    updateFog(dt);
+    updateDock();
+    if(frame%6===0)hud();
+  }
+  updateTreasures(dt,t);
+  updatePirates(dt,t);
+
+  // 海面跟随玩家，但波动按世界坐标计算 —— 视觉上水是不动的
+  sea.position.x=player.x;sea.position.z=player.z;
+  for(let i=0;i<oceanPositions.count;i++){
+    const x=oceanBase[i][0]+player.x, z=oceanBase[i][2]+player.z;
+    oceanPositions.setY(i,oceanBase[i][1]+Math.sin(x*.075+t*.0012)*.055+Math.cos(z*.062-t*.001)*.045);
+  }
+  oceanPositions.needsUpdate=true;
+  // 网格贴图按世界坐标取模，海面网格永远停在原地
+  gridTex.offset.x=(((player.x/GRID_CELL)%1)+1)%1;
+  gridTex.offset.y=(((-player.z/GRID_CELL)%1)+1)%1;
+  // 阳光跟着船走，阴影才不会掉队
+  sun.position.set(player.x-35,65,player.z+30);
+  sun.target.position.set(player.x,0,player.z);
+  sun.target.updateMatrixWorld();
+
+  waves.forEach(w=>{
+    w.position.x+=Math.sin(t*.00025+w.userData.phase)*.012;
+    w.position.z+=Math.cos(t*.0002+w.userData.phase)*.012;
+    w.scale.setScalar(.8+.18*Math.sin(t*.001*w.userData.speed+w.userData.phase));
+  });
+  gulls.forEach((g,i)=>{
+    const a=t*.00022+g.userData.phase;
+    g.position.set(player.x+Math.cos(a)*34,13+i*2+Math.sin(t*.001+i)*.8,player.z-22+Math.sin(a)*25);
+    g.rotation.y=-a+.8;
+    const flap=Math.sin(t*.009+g.userData.flap)*.48;
+    g.userData.wings.forEach(w=>{w.pivot.rotation.z=w.side*flap;w.pivot.rotation.x=w.side*(.08+Math.cos(t*.009+g.userData.flap)*.08)});
+  });
+
+  const sp=Math.hypot(vel.x,vel.z);
+  boat.position.set(player.x,.06+Math.sin(t*.0019)*.08,player.z);
+  boat.rotation.y=heading;
+  boat.rotation.z=bank*.35;
+  boat.rotation.x=Math.sin(t*.0013)*.02-sp*.004;
+
+  // 相机固定在船尾正后方：屏幕正上方 = 世界 -Z，方向键天然对齐
+  camera.position.set(player.x,20,player.z+32);
+  camera.lookAt(player.x,.8,player.z-8);
+
+  const pulse=1+Math.sin(t*.0014)*.025;
+  oceanMat.color.setRGB(.085*pulse,.255*pulse,.32*pulse);
+  if(frame%2===0)drawMinimap();
+  renderer.render(scene,camera);
+}
+
+/* ==================== 输入 ==================== */
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','e',' '].includes(k))e.preventDefault();
+  keys[k]=true;
+  if(k==='e'&&!paused){
+    if(near)openIsland();
+    else if(Math.hypot(player.x-DOCK.x,player.z-DOCK.z)<DOCK.r)openDock();
+  }
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+window.addEventListener('blur',()=>{keys={}});
+document.querySelectorAll('[data-key]').forEach(b=>{
+  const k=b.dataset.key;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+
+/* ==================== 重开 ==================== */
+function resetGame(){
+  seed=Math.floor(Math.random()*999999);
+  player.x=-4;player.z=-2;
+  vel.x=0;vel.z=0;heading=0;desired=0;bank=0;
+  gold=0;distance=0;exploredCount=0;paused=false;near=null;keys={};
+  fog.clear();treasures.forEach(tr=>scene.remove(tr.mesh));treasures.clear();takenTreasures.clear();
+  for(const p of pirates){p.state='idle';p.mesh.visible=false;p.cool=0}
+  for(const i of islands.values())scene.remove(i.group);
+  islands.clear();emptyCells.clear();touched.clear();
+  for(const id in UP)UP[id].lvl=0;
+  $('dockModal').style.display='none';$('islandModal').style.display='none';$('eventModal').style.display='none';
+  $('hint').style.display='none';dockArmed=false;
+  logEl.textContent='[系统] 新的航程开始了，船长！';
+  updateIslands();hud();$('mmInfo').textContent='已探明 0 格';
+}
+$('restart').addEventListener('click',resetGame);
+
+/* ==================== 启动 ==================== */
+updateIslands();
+updateFog(1);
+hud();
+requestAnimationFrame(animate);
+})();
+</script>
+</body></html>
